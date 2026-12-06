@@ -34,3 +34,50 @@ jobs:
           DATABASE_URL: postgres://orders:orders@localhost:5432/orders?sslmode=disable
       - run: go vet ./...
       - run: go build ./...
+
+  homework:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: ["ДЗ 11", "ДЗ 12", "ДЗ 13"]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: go test -race -cover ./...
+      - run: go vet ./...
+      - run: go build ./...
+
+  users-tasks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "ДЗ 14"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: orders
+          POSTGRES_PASSWORD: orders
+          POSTGRES_DB: lesson14
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U orders -d lesson14"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: go test -race ./...
+        env:
+          DATABASE_URL: postgres://orders:orders@localhost:5432/lesson14?sslmode=disable
+      - run: go vet ./...
+      - run: go build ./...
