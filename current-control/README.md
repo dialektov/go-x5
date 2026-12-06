@@ -16,7 +16,7 @@ cp .env.example .env
 go run ./cmd/api
 ```
 
-Адрес по умолчанию — `:8080`. При запуске сервис сам применяет миграции из `internal/db/migrations`. Повторный запуск не меняет уже применённую схему. Остановка по `SIGINT` или `SIGTERM` перестаёт принимать новые запросы, дожидается активных и закрывает соединения с базой.
+Адрес по умолчанию — `:8080`. При запуске goose применяет миграции из `internal/db/migrations`. Повторный запуск не меняет уже применённую схему. Пул держит от 2 до 10 соединений: каждое живёт не дольше 30 минут и закрывается после 5 минут простоя. Остановка по `SIGINT` или `SIGTERM` перестаёт принимать новые запросы, дожидается активных и закрывает соединения с базой.
 
 Swagger UI: [http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
 
@@ -67,7 +67,7 @@ internal/service                валидация, стоимость и пра
 internal/order                  модель и интерфейс репозитория
 internal/repository/postgres    рабочее хранилище
 internal/repository/memory      хранилище для модульных тестов сервиса
-internal/db/migrations          up и down миграции схемы
+internal/db/migrations          миграции goose, up и down
 ```
 
 Запрос проходит так: HTTP → handler → service → repository → PostgreSQL. `context.Context` передаётся первым аргументом на каждом слое.

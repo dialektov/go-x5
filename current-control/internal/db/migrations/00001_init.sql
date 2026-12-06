@@ -1,3 +1,4 @@
+-- +goose Up
 CREATE TABLE orders (
     id BIGSERIAL PRIMARY KEY,
     total_price BIGINT NOT NULL CHECK (total_price > 0),
@@ -24,3 +25,8 @@ CREATE TABLE order_status_history (
 
 CREATE INDEX order_status_history_order_id_changed_at_idx
     ON order_status_history (order_id, changed_at);
+
+-- +goose Down
+DROP TABLE order_status_history;
+DROP TABLE order_items;
+DROP TABLE orders;

@@ -70,9 +70,10 @@ func TestMigrationsCanBeReapplied(t *testing.T) {
 	pool := openTestDB(t)
 	ctx := context.Background()
 
-	require.NoError(t, db.Down(ctx, pool))
-	require.NoError(t, db.Up(ctx, pool))
-	require.NoError(t, db.Up(ctx, pool))
+	databaseURL := os.Getenv("DATABASE_URL")
+	require.NoError(t, db.Down(ctx, databaseURL))
+	require.NoError(t, db.Up(ctx, databaseURL))
+	require.NoError(t, db.Up(ctx, databaseURL))
 
 	var tableName string
 	err := pool.QueryRow(ctx, `SELECT to_regclass('public.orders')::text`).Scan(&tableName)
@@ -93,7 +94,8 @@ func openTestDB(t *testing.T) *pgxpool.Pool {
 	pool, err := NewPool(ctx, databaseURL)
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
-	require.NoError(t, db.Up(ctx, pool))
+	require.Equal(t, int32(10), pool.Stat().MaxConns())
+	require.NoError(t, db.Up(ctx, databaseURL))
 	_, err = pool.Exec(ctx, `TRUNCATE orders RESTART IDENTITY CASCADE`)
 	require.NoError(t, err)
 

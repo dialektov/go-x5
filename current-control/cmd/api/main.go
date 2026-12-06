@@ -42,7 +42,7 @@ func main() {
 	}
 	defer pool.Close()
 
-	if err := db.Up(startupCtx, pool); err != nil {
+	if err := db.Up(startupCtx, databaseURL); err != nil {
 		logger.Error("database migration failed", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
