@@ -1,7 +1,7 @@
 {
     "swagger": "2.0",
     "info": {
-        "description": "Backend-сервис заказов. Заказы хранятся в памяти процесса. Цена передаётся целым числом в копейках.",
+        "description": "Backend-сервис заказов. Данные хранятся в PostgreSQL. Цена передаётся целым числом в копейках.",
         "title": "Order Service API",
         "contact": {},
         "version": "1.0"

@@ -70,7 +70,7 @@ definitions:
     type: object
 info:
   contact: {}
-  description: Backend-сервис заказов. Заказы хранятся в памяти процесса. Цена передаётся
+  description: Backend-сервис заказов. Данные хранятся в PostgreSQL. Цена передаётся
     целым числом в копейках.
   title: Order Service API
   version: "1.0"

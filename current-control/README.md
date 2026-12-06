@@ -1,19 +1,32 @@
 # Сервис заказов
 
-Backend-сервис заказов на Go. Данные хранятся в памяти процесса.
+HTTP-сервис заказов. Заказы, позиции и история статусов хранятся в PostgreSQL.
 
 ## Запуск
 
-Нужен Go 1.22 или новее.
+Нужны Go 1.22 или новее и PostgreSQL 16.
 
 ```bash
-go mod tidy
+cp .env.example .env
+```
+
+Создайте базу и пользователя из `DATABASE_URL`, затем:
+
+```bash
 go run ./cmd/api
 ```
 
-Адрес по умолчанию — `:8080`. Его можно заменить переменной `HTTP_ADDR`.
+Адрес по умолчанию — `:8080`. При запуске сервис сам применяет миграции из `internal/db/migrations`. Повторный запуск не меняет уже применённую схему. Остановка по `SIGINT` или `SIGTERM` перестаёт принимать новые запросы, дожидается активных и закрывает соединения с базой.
 
 Swagger UI: [http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)
+
+### Docker Compose
+
+Необязательный способ запустить сервис вместе с PostgreSQL:
+
+```bash
+docker compose up --build
+```
 
 ## Эндпоинты
 
@@ -28,31 +41,15 @@ Swagger UI: [http://localhost:8080/swagger/index.html](http://localhost:8080/swa
 
 Создание заказа:
 
-```json
-{
-  "items": [
-    {
-      "name": "Keyboard",
-      "quantity": 1,
-      "price": 500000
-    }
-  ]
-}
+```bash
+curl -X POST http://localhost:8080/api/v1/orders \
+  -H "Content-Type: application/json" \
+  -d '{"items":[{"name":"Keyboard","quantity":1,"price":500000}]}'
 ```
 
-`price` — целое число в копейках. Итоговая стоимость считается как сумма `price × quantity`. Новый заказ получает статус `new`.
-
-Смена статуса:
-
-```json
-{
-  "status": "processing"
-}
-```
+`price` — целое число в копейках. Новый заказ получает статус `new`. Создание заказа, позиций и первой записи истории выполняется одной транзакцией. Смена статуса обновляет заказ и добавляет запись истории тоже в одной транзакции.
 
 Допустимые переходы: `new → processing`, `new → cancelled`, `processing → completed`, `processing → cancelled`. Статусы `completed` и `cancelled` конечные.
-
-Ошибка возвращается в одном формате:
 
 ```json
 {
@@ -61,28 +58,28 @@ Swagger UI: [http://localhost:8080/swagger/index.html](http://localhost:8080/swa
 }
 ```
 
-Коды: `400` для некорректного JSON и данных, `404` если заказ не найден, `409` для недопустимого перехода, `500` для внутренней ошибки.
-
 ## Структура
 
 ```text
-cmd/api                 сборка зависимостей и HTTP-сервер
-internal/handler        HTTP, JSON и middleware
-internal/service        валидация, стоимость, статусы и история
-internal/order          модель, ошибки и интерфейс репозитория
-internal/repository/memory
-docs                    Swagger
+cmd/api                         запуск, миграции и остановка
+internal/handler                HTTP, JSON и middleware
+internal/service                валидация, стоимость и правила статусов
+internal/order                  модель и интерфейс репозитория
+internal/repository/postgres    рабочее хранилище
+internal/repository/memory      хранилище для модульных тестов сервиса
+internal/db/migrations          up и down миграции схемы
 ```
 
-Запрос проходит по цепочке handler → service → repository. Репозиторий передаётся в сервис через конструктор.
-
-Каждый HTTP-запрос пишется в `slog` с полями `method`, `path`, `status`, `duration` и `request_id`. Panic перехватывается и превращается в JSON-ответ `500`.
+Запрос проходит так: HTTP → handler → service → repository → PostgreSQL. `context.Context` передаётся первым аргументом на каждом слое.
 
 ## Проверка
 
+Интеграционные тесты PostgreSQL запускаются, когда задан `DATABASE_URL`.
+
 ```bash
+export DATABASE_URL=postgres://orders:orders@localhost:5432/orders?sslmode=disable
 go test ./...
-go test ./internal/service -cover
+go test -race ./...
 go vet ./...
 go build ./...
 ```
